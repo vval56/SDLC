@@ -1,0 +1,29 @@
+@startuml
+actor Фрилансер
+participant "InvoiceController" as Controller
+participant "InvoiceService" as Service
+participant "InvoiceRepository" as Repository
+participant "Scheduler" as Scheduler
+
+Фрилансер -> Controller: отметить оплату
+Controller -> Service: markPaid(invoiceId, paidAt)
+Service -> Repository: findById(invoiceId)
+Repository --> Service: invoice
+
+alt Счёт выставлен или просрочен
+  Service -> Repository: updateStatus(Paid)
+  Repository --> Service: updated
+  Service --> Controller: success
+  Controller --> Фрилансер: статус Оплачен
+else Счёт черновик
+  Service --> Controller: validation error
+  Controller --> Фрилансер: операция запрещена
+end
+
+Scheduler -> Service: checkOverdue(today)
+Service -> Repository: findIssuedPastDue()
+Repository --> Service: overdueInvoices
+loop для каждого просроченного счёта
+  Service -> Repository: updateStatus(Overdue)
+end
+@enduml

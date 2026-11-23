@@ -1,0 +1,39 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+actor "Фрилансер" as Freelancer
+actor "Клиент" as Client
+actor "SMTP-сервер" as SMTP
+actor "Планировщик задач" as Scheduler
+
+rectangle "FreelanceDesk" {
+  usecase "Войти в систему" as UC1
+  usecase "Управлять клиентами" as UC2
+  usecase "Управлять проектами" as UC3
+  usecase "Просматривать дашборд" as UC4
+  usecase "Создать счёт" as UC5
+  usecase "Сформировать акт" as UC6
+  usecase "Отслеживать оплату" as UC7
+  usecase "Отправить документ" as UC8
+  usecase "Проверить просрочку" as UC9
+  usecase "Аутентификация" as Auth
+  usecase "Сформировать PDF" as PDF
+}
+
+Freelancer --> UC1
+Freelancer --> UC2
+Freelancer --> UC3
+Freelancer --> UC4
+Freelancer --> UC5
+Freelancer --> UC6
+Freelancer --> UC7
+Freelancer --> UC8
+UC1 ..> Auth : <<include>>
+UC5 ..> Auth : <<include>>
+UC5 ..> PDF : <<include>>
+UC6 ..> PDF : <<include>>
+UC8 ..> SMTP
+Client <-- UC8 : получает документ
+Scheduler --> UC9
+UC9 --> UC7 : обновляет статус
+@enduml
