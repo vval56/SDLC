@@ -1,29 +1,44 @@
 @startuml
-actor Фрилансер
-participant "InvoiceController" as Controller
-participant "InvoiceService" as Service
-participant "InvoiceRepository" as Repository
-participant "Scheduler" as Scheduler
+mainframe sd mark_paid
+hide footbox
+participant ":Контроллер" as C <<control>>
+participant ":СервисСчёта" as S <<service>>
+participant ":Репозиторий" as R <<repository>>
+participant ":Планировщик" as P <<scheduler>>
 
-Фрилансер -> Controller: отметить оплату
-Controller -> Service: markPaid(invoiceId, paidAt)
-Service -> Repository: findById(invoiceId)
-Repository --> Service: invoice
-
+[-> C : отметить оплату
+activate C
+C -> S : markPaid(id, дата)
+activate S
+S -> R : findById(id)
+activate R
+R --> S : счёт
+deactivate R
 alt Счёт выставлен или просрочен
-  Service -> Repository: updateStatus(Paid)
-  Repository --> Service: updated
-  Service --> Controller: success
-  Controller --> Фрилансер: статус Оплачен
+  S -> R : updateStatus(Paid)
+  activate R
+  R --> S : сохранено
+  deactivate R
+  S --> C : успех
+  [<-- C : статус «Оплачен»
 else Счёт черновик
-  Service --> Controller: validation error
-  Controller --> Фрилансер: операция запрещена
+  S --> C : ValidationError
+  [<-- C : операция запрещена
 end
+deactivate S
+deactivate C
 
-Scheduler -> Service: checkOverdue(today)
-Service -> Repository: findIssuedPastDue()
-Repository --> Service: overdueInvoices
-loop для каждого просроченного счёта
-  Service -> Repository: updateStatus(Overdue)
+P ->> S : checkOverdue(дата)
+activate S
+S -> R : findIssuedPastDue()
+activate R
+R --> S : просроченные счета
+deactivate R
+loop для каждого счёта
+  S -> R : updateStatus(Overdue)
+  activate R
+  R --> S : обновлено
+  deactivate R
 end
+deactivate S
 @enduml

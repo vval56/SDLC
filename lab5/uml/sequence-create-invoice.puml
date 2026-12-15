@@ -1,35 +1,37 @@
 @startuml
-actor Фрилансер
-participant "InvoiceController" as Controller
-participant "InvoiceService" as Service
-participant "NumberingService" as Numbering
-participant "InvoiceRepository" as Repository
-participant "DocumentCounter" as Counter
-participant "PdfService" as PDF
+skinparam style strictuml
+mainframe sd create_invoice
+hide footbox
 
-Фрилансер -> Controller: POST /invoices
-Controller -> Service: createInvoice(request)
-Service -> Service: validate(request)
+participant ":Контроллер" as C <<control>>
+participant ":СервисСчёта" as S <<service>>
+participant ":Нумератор" as N <<counter>>
+participant ":Репозиторий" as R <<repository>>
 
-Service -> Numbering: nextNumber(userId, year)
-Numbering -> Counter: UPDATE ... RETURNING
-Counter --> Numbering: nextNumber
-Numbering --> Service: invoiceNumber
-
-Service -> Repository: save(invoice)
-Repository --> Service: savedInvoice
-Service -> PDF: render(invoice)
-PDF --> Service: PDF bytes
-Service --> Controller: InvoiceResult
-Controller --> Фрилансер: 302 /invoices/{id}
-
-alt Ошибка валидации
-  Service --> Controller: ValidationError
-  Controller --> Фрилансер: показать ошибки
-else Ошибка сохранения
-  Repository --> Service: DataAccessException
-  Service -> Service: откат транзакции
-  Service --> Controller: SystemError
-  Controller --> Фрилансер: показать системную ошибку
-end
+[-> C : POST /invoices
+activate C
+C -> S : create(request)
+activate S
+S -> S : validate(request)
+S -> N : nextNumber()
+activate N
+N -> N : блокировка строки
+N -->> S : номер
+deactivate N
+S -> R : save(invoice)
+activate R
+R -->> S : savedInvoice
+deactivate R
+create ":СервисPDF" as P <<service>>
+S -->> P : <<create>>
+S -> P : render(savedInvoice)
+activate P
+P -->> S : документ PDF
+deactivate P
+destroy P
+ref over S, R : Обработка ошибок валидации и БД
+S -->> C : результат
+deactivate S
+[<-- C : 302 /invoices
+deactivate C
 @enduml
